@@ -100,6 +100,7 @@ DEFAULTS: dict[str, Any] = {
         "colourblind_safe": False,
         "layout": "tabs",  # tabs | single
         "cursor": "hover",  # hover | last
+        "remove_outliers": True,  # correlation plots on the Stats tab
         "sections": list(SECTIONS),
         "hide_graphs": [],
         "ranges": list(RANGE_NAMES),

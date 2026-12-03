@@ -22,6 +22,7 @@ The `[web]` section decides what the page shows and how it looks. Where graphs10
 | `columns` | `"auto"` | `all_large` | Graphs per row: `"auto"` fits the width, or `1`, `2`, `3`. Phones always get one |
 | `font_size` | `14` | `font_size` | Base font size in pixels. Axis labels use 80% of it |
 | `cursor` | `"hover"` | | `hover` shows values under a graph only while the pointer is over it. `last` marks the newest point with a dashed line and shows its values under each graph. Hovering still works, and the values go back to the newest point when the pointer leaves |
+| `remove_outliers` | `true` | | Starting state of the outliers button on the Stats tab. `true` leaves [outliers](../readouts/stats.md#outliers) out of the correlation plots and their fit, `false` uses every point. A viewer's own choice overrides it |
 
 ![Single layout with a header line](../assets/screenshots/variant-single.png)
 

@@ -29,6 +29,14 @@ def test_partial_file_merges(tmp_path):
     assert c["web"]["layout"] == "tabs"  # untouched default
 
 
+def test_remove_outliers(tmp_path, monkeypatch):
+    assert config.load()["web"]["remove_outliers"] is True
+    path = write(tmp_path, "[web]\nremove_outliers = false\n")
+    assert config.load(path)["web"]["remove_outliers"] is False
+    monkeypatch.setenv("GNG_WEB_REMOVE_OUTLIERS", "true")
+    assert config.load(path)["web"]["remove_outliers"] is True
+
+
 def test_graph_limits(tmp_path):
     c = config.load(
         write(tmp_path, "[graphs.offset]\ny_max = 0.05\n[graphs.peer-reach]\ny_min = 0\n")
@@ -42,6 +50,7 @@ def test_graph_limits(tmp_path):
         ('[web]\ntheme = "blue"\n', "theme"),
         ('[web]\nlayout = "grid"\n', "layout"),
         ('[web]\ncursor = "always"\n', "cursor"),
+        ('[web]\nremove_outliers = "yes"\n', "remove_outliers"),
         ("[web]\ncolumns = 5\n", "columns"),
         ('[web]\nsections = ["ntp", "weather"]\n', "sections"),
         ('[web]\nranges = ["2h"]\ndefault_range = "24h"\n', "default_range"),

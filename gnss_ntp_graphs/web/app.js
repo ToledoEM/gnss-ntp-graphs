@@ -21,6 +21,7 @@
            default_range: "24h", graph_height: 220, columns: "auto", font_size: 14, timezone: "local",
            offset_unit: "ms", offset_lines: [], offset_warn_ms: 1, offset_bad_ms: 10,
            stale_warn_s: 120, stale_bad_s: 300, palette: "Paired", colourblind_safe: false, cursor: "hover",
+           remove_outliers: true,
            repo_url: "https://github.com/ToledoEM/gnss-ntp-graphs",
            docs_url: "https://toledoem.github.io/gnss-ntp-graphs/" },
     graphs: {},
@@ -48,7 +49,7 @@
   }
 
   const state = { range: null, tab: null, window: "24h", theme: null, current: null, stats: null,
-                  lastRange: null, plots: {} };
+                  lastRange: null, plots: {}, removeOutliers: true };
 
   const $ = (id) => document.getElementById(id);
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -254,12 +255,15 @@
     });
   }
 
-  /* Scatter of y against CPU temperature with its least-squares line. */
+  /* Scatter of y against CPU temperature with its fitted line. Points listed in
+     fit.outliers are not drawn, so the axes scale to the rest. */
   function thermalScatter(id, label, temp, ys, fit, k, digits, yUnit) {
-    const pts = temp.map((t, i) => [t, ys[i] === null || ys[i] === undefined ? null : ys[i] * k])
+    const out = new Set((fit && fit.outliers) || []);
+    const pts = temp.map((t, i) => [t, out.has(i) || ys[i] === null || ys[i] === undefined ? null : ys[i] * k])
       .filter((p) => p[0] !== null && p[1] !== null).sort((a, b) => a[0] - b[0]);
     const cap = $("fit-" + id);
-    if (cap) cap.textContent = fit ? `(slope ${fmt(fit.slope * k, digits)} ${yUnit}/°C, r ${fmt(fit.r, 2)}, n ${fit.n})` : "";
+    const hidden = out.size ? `, ${out.size} outlier${out.size === 1 ? "" : "s"} hidden` : "";
+    if (cap) cap.textContent = fit ? `(slope ${fmt(fit.slope * k, digits)} ${yUnit}/°C, r ${fmt(fit.r, 2)}, n ${fit.n}${hidden})` : "";
     if (!pts.length) return plot(id, [], [[]]);
     const x = pts.map((p) => p[0]);
     const pc = colours(2);
@@ -410,9 +414,12 @@
     } else plot("adev", [], [[]]);
 
     const th = w.thermal;
+    $("outliers").hidden = !th || ["temp-freq", "temp-offset"].every((id) => CFG.web.hide_graphs.includes(id));
+    $("outliers").textContent = "outliers: " + (state.removeOutliers ? "removed" : "included");
     if (th) {
-      thermalScatter("temp-freq", "frequency ppm", th.temp, th.frequency, th.fit_frequency, 1, 3, "ppm");
-      thermalScatter("temp-offset", `offset ${u}`, th.temp, th.offset, th.fit_offset, K(), d, u);
+      const pick = (name) => (state.removeOutliers && th["robust_" + name]) || th["fit_" + name];
+      thermalScatter("temp-freq", "frequency ppm", th.temp, th.frequency, pick("frequency"), 1, 3, "ppm");
+      thermalScatter("temp-offset", `offset ${u}`, th.temp, th.offset, pick("offset"), K(), d, u);
     } else {
       plot("temp-freq", [], [[]]); plot("temp-offset", [], [[]]);
       ["fit-temp-freq", "fit-temp-offset"].forEach((id) => { $(id).textContent = ""; });
@@ -489,6 +496,11 @@
       setTheme(next);
       refresh();
     }
+    if (b.id === "outliers") {
+      state.removeOutliers = !state.removeOutliers;
+      store.set("gng.outliers", state.removeOutliers ? "removed" : "included");
+      renderStats();
+    }
     if (b.dataset.tab) setTab(b.dataset.tab);
     if (b.dataset.range) {
       state.range = b.dataset.range;
@@ -520,6 +532,8 @@
     applyConfig();
     const saved = store.get("gng.theme");
     setTheme(THEMES.includes(saved) ? saved : CFG.web.theme);
+    const savedOut = store.get("gng.outliers");
+    state.removeOutliers = ["removed", "included"].includes(savedOut) ? savedOut === "removed" : CFG.web.remove_outliers;
     const secs = CFG.web.sections, hash = location.hash.slice(1), savedTab = store.get("gng.tab");
     let tab = secs.includes(hash) ? hash : secs.includes(savedTab) ? savedTab : secs[0];
     if (CFG.web.layout === "single") {

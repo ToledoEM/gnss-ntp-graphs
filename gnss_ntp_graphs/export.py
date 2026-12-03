@@ -176,6 +176,8 @@ class Exporter:
             "offset": off,
             "fit_frequency": stats.linfit(temp, freq),
             "fit_offset": stats.linfit(temp, off),
+            "robust_frequency": stats.robust_linfit(temp, freq),
+            "robust_offset": stats.robust_linfit(temp, off),
         }
 
     def stats(self, now: int | None = None) -> None:

@@ -59,7 +59,7 @@ Longer ranges therefore smooth out short spikes. Zoom into a shorter range to se
 
 ![Offset graph with the cursor showing a value](../assets/screenshots/graph-offset.png)
 
-The theme button cycles through `auto`, `light` and `dark`. The browser remembers the choice, along with the last tab and range.
+The theme button cycles through `auto`, `light` and `dark`. The browser remembers the choice, along with the last tab and range and the [outliers button](stats.md#outliers) on the Stats tab.
 
 ## Footer
 

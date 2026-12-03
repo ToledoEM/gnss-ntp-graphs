@@ -149,6 +149,57 @@ def test_linfit_and_pearson():
     assert stats.linfit([1, 2], [1, 2]) is None
 
 
+HOT = [51.8, 52.0, 52.7, 53.2, 54.9, 56.1, 58.8, 59.2]
+
+
+def cloud(slope, n=280):
+    """Normal operation: noisy points around 50.3 C."""
+    rng = random.Random(3)
+    x = [rng.gauss(50.3, 0.45) for _ in range(n)]
+    return x, [slope * (t - 50.3) + rng.gauss(0, 0.0015) for t in x]
+
+
+def test_robust_linfit_ignores_heat_spike():
+    x, y = cloud(0.0)
+    n = len(x)
+    x += HOT
+    y += [-0.021, -0.015, 0.019, 0.012, 0.03, 0.045, 0.058, 0.049]
+    assert stats.linfit(x, y)["slope"] > 0.003
+    fit = stats.robust_linfit(x, y)
+    assert abs(fit["slope"]) < 0.0006
+    assert set(range(n, n + len(HOT))) <= set(fit["outliers"])
+    assert fit["outliers"] == sorted(fit["outliers"]) and len(fit["outliers"]) < 15
+    assert fit["n"] == len(x) - len(fit["outliers"])
+
+
+def test_robust_linfit_keeps_hot_points_on_trend():
+    x, y = cloud(0.02)
+    n = len(x)
+    x += HOT
+    y += [0.02 * (t - 50.3) for t in HOT]
+    fit = stats.robust_linfit(x, y)
+    assert abs(fit["slope"] - 0.02) < 0.0005
+    assert not [i for i in fit["outliers"] if i >= n]
+
+
+def test_robust_linfit_indices_skip_gaps():
+    x = [None, 1, 2, 3, 4, 5, 6, 7, 8]
+    y = [5.0, 1.1, 1.9, None, 4.1, 4.9, 90.0, 7.1, 7.9]
+    fit = stats.robust_linfit(x, y)
+    assert fit["outliers"] == [6] and fit["n"] == 6
+    assert abs(fit["slope"] - 1.0) < 0.05
+
+
+def test_robust_linfit_degenerate():
+    plain = stats.linfit([1, 2, 3, 4], [1, 2, 3, 4])
+    assert stats.robust_linfit([1, 2, 3, 4], [1, 2, 3, 4]) == {**plain, "outliers": []}
+    assert stats.robust_linfit([1, 1, 1], [1, 2, 3]) is None
+    assert stats.robust_linfit([1, 2], [1, 2]) is None
+    # The two outliers are the only points with another x: no line without them
+    x, y = [1, 1, 1, 1, 1, 1, 9, 9], [1.0, 1.1, 0.9, 1.05, 0.95, 1.02, 80.0, -80.0]
+    assert stats.robust_linfit(x, y) == {**stats.linfit(x, y), "outliers": []}
+
+
 def test_export_thermal(tmp_path):
     st = filled_store(tmp_path)
     for i in range(1440):
@@ -172,6 +223,11 @@ def test_export_thermal(tmp_path):
     th = w["thermal"]
     assert th["step"] == 300 and len(th["temp"]) == len(th["frequency"]) == len(th["offset"])
     assert abs(th["fit_frequency"]["slope"] - 0.02) < 1e-3 and th["fit_frequency"]["r"] > 0.99
+    assert abs(th["robust_frequency"]["slope"] - 0.02) < 1e-3
+    for name in ("robust_frequency", "robust_offset"):
+        fit = th[name]
+        assert fit["n"] + len(fit["outliers"]) == th["fit_offset"]["n"]
+        assert all(0 <= i < len(th["temp"]) for i in fit["outliers"])
     assert w["cpu_temp"]["n"] >= 1440
 
 

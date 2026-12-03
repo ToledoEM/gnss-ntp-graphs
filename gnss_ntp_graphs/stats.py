@@ -7,7 +7,10 @@ Percentile summaries follow ntpviz: 1/5/50/95/99 percentiles, the 90% range
 from __future__ import annotations
 
 import math
+import statistics
 from collections.abc import Sequence
+from itertools import combinations
+from typing import Any
 
 PCTS = (1, 5, 50, 95, 99)
 
@@ -111,6 +114,41 @@ def linfit(x: Sequence[float | None], y: Sequence[float | None]) -> dict[str, fl
         "r": round(sxy / math.sqrt(sxx * syy), 6),
         "n": n,
     }
+
+
+def robust_linfit(
+    x: Sequence[float | None], y: Sequence[float | None], cutoff: float = 3.5
+) -> dict[str, Any] | None:
+    """linfit without outliers, plus "outliers": their indices in x and y.
+
+    A Theil-Sen line (median of all pairwise slopes) gives residuals that a few
+    extreme points cannot skew. Points further from it than cutoff robust
+    standard deviations (1.4826 * median absolute residual) are left out of the
+    least-squares fit. Distance from the line decides, so an extreme x that
+    follows the trend is kept.
+    """
+    plain = linfit(x, y)
+    if plain is None:
+        return None
+    pts = [
+        (i, a, b)
+        for i, (a, b) in enumerate(zip(x, y, strict=False))
+        if a is not None and b is not None
+    ]
+    slope = statistics.median(
+        (b2 - b1) / (a2 - a1) for (_, a1, b1), (_, a2, b2) in combinations(pts, 2) if a1 != a2
+    )
+    intercept = statistics.median(b - slope * a for _, a, b in pts)
+    resid = [abs(b - slope * a - intercept) for _, a, b in pts]
+    sigma = 1.4826 * statistics.median(resid)
+    if sigma < 1e-9:  # over half the points are exactly on the line: no noise scale
+        return {**plain, "outliers": []}
+    kept = [p for p, r in zip(pts, resid, strict=True) if r <= cutoff * sigma]
+    fit = linfit([a for _, a, _ in kept], [b for _, _, b in kept])
+    if fit is None:
+        return {**plain, "outliers": []}
+    outliers = [p[0] for p, r in zip(pts, resid, strict=True) if r > cutoff * sigma]
+    return {**fit, "outliers": outliers}
 
 
 def allan_deviation(
