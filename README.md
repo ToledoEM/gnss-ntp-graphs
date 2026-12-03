@@ -2,6 +2,12 @@
 
 <p align="center"><img src="docs/assets/logo.png" alt="GNSS NTP Graphs logo" width="160"></p>
 
+[![CI](https://github.com/ToledoEM/gnss-ntp-graphs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ToledoEM/gnss-ntp-graphs/actions/workflows/ci.yml)
+[![codecov](https://codecov.io/gh/ToledoEM/gnss-ntp-graphs/branch/main/graph/badge.svg)](https://codecov.io/gh/ToledoEM/gnss-ntp-graphs)
+[![Release](https://img.shields.io/github/v/release/ToledoEM/gnss-ntp-graphs)](https://github.com/ToledoEM/gnss-ntp-graphs/releases)
+[![License](https://img.shields.io/github/license/ToledoEM/gnss-ntp-graphs)](LICENSE)
+[![Image](https://img.shields.io/badge/ghcr.io-gnss--ntp--graphs-blue?logo=docker)](https://github.com/ToledoEM/gnss-ntp-graphs/pkgs/container/gnss-ntp-graphs)
+
 History graphs for a GPS-disciplined NTP server, in the style of graphs1090. A small Python collector records chrony or ntpd and gpsd readings into SQLite and writes JSON files that a static page draws.
 
 It runs alongside [GPSNTPHomeBridge](https://github.com/ToledoEM/GPSNTPHomeBridge), the bridge that feeds the same server into Home Assistant, and leaves it untouched. It needs Python 3.11 or newer and no pip packages.
