@@ -44,7 +44,7 @@ The page options live under `[web]` and follow graphs1090's `default` file where
 | `layout` | | `tabs` shows one section at a time; `single` puts all sections on one page |
 | `sections`, `hide_graphs` | `HIDE_SYSTEM` | Which sections appear and in what order, and which graphs to leave out |
 | `graph_height`, `columns`, `font_size` | `graph_size`, `all_large`, `font_size` | Graph height, graphs per row and base font size |
-| `remove_outliers` | | Leaves outliers out of the correlation plots on the Stats tab (default `true`). Viewers can switch with the outliers button, and the browser remembers their choice |
+| `remove_outliers` | | `true` (default) leaves outliers out of the CPU temperature scatter plots on the Stats tab. Viewers can switch with the outliers button |
 | `timezone` | `TZ` | `local`, `UTC` or an IANA name for the time axis |
 | `offset_unit` | | `ms` or `us` for offsets, jitter, delay and dispersion |
 | `offset_lines` | `max_messages_line` | Dashed reference lines on the offset graph, in ms |

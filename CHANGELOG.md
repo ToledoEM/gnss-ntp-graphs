@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-12-03
+
+- Outliers button on the Stats tab for the graphs of frequency and offset against CPU temperature. By default they now leave outliers out of the plot and the fit, so a short load spike no longer tilts the line. Click the button to use every point, as in 0.1.0. The browser remembers the choice, and the new `[web] remove_outliers` key sets the default. `samples.db` keeps all the data.
+- New `robust_frequency` and `robust_offset` fits in `stats.json`, each with a list of the points left out. `fit_frequency` and `fit_offset` are unchanged.
+- Docs: screenshots of the three CPU temperature graphs, and how the collector finds outliers.
+
 ## 0.1.0 - 2026-11-24
 
 First version. Needs Python 3.11 or newer and no pip packages. Licensed under Apache 2.0.
