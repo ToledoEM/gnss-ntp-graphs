@@ -1,0 +1,80 @@
+name: Docker image
+
+# On every published GitHub Release: build the server image (bridge source) and
+# push ghcr.io/toledoem/gnss-ntp-graphs:<version>. :latest moves only when the
+# tag is the repository's Latest release, so prereleases never take it.
+# Manual runs publish an existing release tag.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to publish, e.g. v0.1.1"
+        required: true
+        type: string
+
+concurrency:
+  group: docker-image
+  cancel-in-progress: false
+
+# Jobs grant their own permissions; nothing by default.
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/toledoem/gnss-ntp-graphs
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  publish:
+    name: Build and push to GHCR
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      # The tag and both version strings must agree.
+      - name: Check version, choose image tags
+        id: meta
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          project=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml | head -n1)
+          package=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' gnss_ntp_graphs/__init__.py | head -n1)
+          if [ -z "$project" ] || [ "$TAG" != "v$project" ] || [ "$TAG" != "v$package" ]; then
+            echo "::error::versions differ: tag $TAG, pyproject.toml $project, __init__.py $package"
+            exit 1
+          fi
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          {
+            echo "version=$project"
+            echo "revision=$(git rev-parse HEAD)"
+            echo "tags<<EOF"
+            echo "$IMAGE:$project"
+            if [ "$TAG" = "$latest" ]; then echo "$IMAGE:latest"; fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          pull: true
+          push: true
+          provenance: false
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.revision=${{ steps.meta.outputs.revision }}
+            org.opencontainers.image.licenses=Apache-2.0
+            org.opencontainers.image.description=Static history graphs for GPS-disciplined NTP servers
