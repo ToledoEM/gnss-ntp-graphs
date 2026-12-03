@@ -40,17 +40,41 @@ Read it from left to right. The curve normally falls as tau grows, because avera
 
 ## Frequency and offset vs CPU temperature
 
-One point per bucket (5 minutes in the 24h window, 30 minutes in 7d) with the CPU temperature on the x axis and the average frequency correction or offset on the y axis. The dashed line is the least-squares fit. The caption gives:
+![Frequency vs CPU temperature with outliers included](../assets/screenshots/graph-temp-freq.png)
+
+One point per bucket (5 minutes in the 24h window, 30 minutes in 7d) with the CPU temperature on the x axis and the average frequency correction or offset on the y axis. The dashed line is a straight-line fit. The screenshot includes [outliers](#outliers). The caption gives:
 
 | | |
 |---|---|
 | slope | Change per °C: ppm/°C for frequency, ms/°C (or µs/°C) for offset |
 | r | Pearson correlation, from -1 to 1 |
-| n | Number of buckets with both values |
+| n | Number of buckets used in the fit |
+| outliers hidden | Number of buckets left out. Not shown when there are none |
 
 For frequency, an r close to 1 or -1 means temperature explains most of the correction, and the slope is the crystal's temperature coefficient at this operating point. Typical crystals sit around 0.1 to 1 ppm/°C. An r near 0 means something else drives the frequency, or the temperature hardly moved in the window. Offset is normally centred on zero whatever the temperature, because the daemon steers it there. A clear slope in the offset plot means the daemon lags behind fast temperature changes; a longer poll interval or a steadier case temperature helps.
 
 Both graphs are hidden on hosts that record no CPU temperature.
+
+### Outliers
+
+A software update or another burst of load can heat the CPU well past its usual range. A few hot points then tilt the least-squares line and squash the rest of the plot into a corner.
+
+![Offset vs CPU temperature with outliers included](../assets/screenshots/graph-temp-offset.png)
+
+Nearly all the points here lie between 49 and 52 °C, with an offset close to zero. The few at up to 59 °C come from a software update. With them in the fit, the slope is 0.0050 ms/°C and r is 0.75.
+
+Use the `outliers` button, next to the window buttons, to switch both graphs:
+
+| Button | Effect |
+|---|---|
+| `outliers: removed` | Leaves outliers out of the plot and the fit |
+| `outliers: included` | Draws every point and uses them all in the fit |
+
+The browser remembers your choice. Until you make one, the page follows [`remove_outliers`](../configuration/web-page.md) in the config, which is `true` by default. The button does not affect the stored data, the tables or the other graphs.
+
+To find outliers, the collector first fits a Theil-Sen line. Its slope is the median of the slopes between all pairs of points, so a few extreme points barely move it. The collector then takes each point's vertical distance from that line and estimates the standard deviation as 1.4826 times the median distance. Points more than 3.5 standard deviations away are outliers, and the line on the graph is the least-squares fit of the rest. A hot point that follows the trend stays in. The collector checks each graph separately, so the two counts can differ.
+
+This works while fewer than about 29% of the points are abnormal, or 7 hours of the 24h window.
 
 ## System and GNSS table
 

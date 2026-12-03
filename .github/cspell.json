@@ -35,6 +35,7 @@
     "rootdisp",
     "stddev",
     "TDOP",
+    "Theil",
     "Zensical"
   ]
 }

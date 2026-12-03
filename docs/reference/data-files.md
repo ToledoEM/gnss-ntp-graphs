@@ -25,7 +25,7 @@ Written every `[intervals] export` seconds. The status line, the peer table and 
 ```json
 {
   "generated": 1795535355,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "source": "bridge",
   "constellations": ["gps", "galileo", "glonass", "beidou", "qzss", "sbas", "navic"],
   "system": {"ts": 1795535355, "offset": -0.004259, "sys_jitter": 0.004362, "clk_jitter": 0.002861,
@@ -88,7 +88,9 @@ Written every `[intervals] stats` seconds.
       "cpu_temp": {},
       "thermal": {"step": 300, "temp": [48.1], "frequency": [-4.31], "offset": [0.0002],
                   "fit_frequency": {"slope": 0.021, "intercept": -5.32, "r": 0.93, "n": 288},
-                  "fit_offset": {"slope": 0.0001, "intercept": -0.004, "r": 0.12, "n": 288}},
+                  "fit_offset": {"slope": 0.0001, "intercept": -0.004, "r": 0.12, "n": 288},
+                  "robust_frequency": {"slope": 0.021, "intercept": -5.32, "r": 0.94, "n": 286, "outliers": [17, 18]},
+                  "robust_offset": {"slope": 0.0, "intercept": 0.0001, "r": 0.02, "n": 287, "outliers": [17]}},
       "gps": {"used": {}, "avg_ss": {}, "tdop": {}, "hdop": {}},
       "peers": {"192.168.1.10": {"offset": {}, "delay": {}, "jitter": {}, "reach_full_pct": 93.9}}
     },
@@ -99,4 +101,4 @@ Written every `[intervals] stats` seconds.
 
 `origin` is `polled`, `chrony_tracking` or `ntpd_loopstats`. `tau0` is the sample spacing in seconds. `adev.tau` is in seconds and `adev.adev` is a dimensionless fraction. Each summary object has the same keys as `offset`. A summary is `null` when the window has no samples.
 
-`thermal` pairs the CPU temperature with the average frequency (ppm) and offset (ms) per bucket of `step` seconds (300 for 24h, 1800 for 7d). The three arrays line up. `fit_*` is the least-squares line `y = slope * temp + intercept` with Pearson `r` and pair count `n`, or `null` with fewer than 3 pairs. `thermal` is `null` when the window has no temperature readings.
+`thermal` pairs the CPU temperature with the average frequency (ppm) and offset (ms) per bucket of `step` seconds (300 for 24h, 1800 for 7d). The three arrays line up. `fit_*` is the least-squares line `y = slope * temp + intercept` with Pearson `r` and pair count `n`, or `null` with fewer than 3 pairs or when either value is constant. `robust_*` is the same fit without [outliers](../readouts/stats.md#outliers). Its `n` counts the pairs used, and `outliers` lists the array positions left out, starting from 0. The arrays still hold every point. `thermal` is `null` when the window has no temperature readings.

@@ -78,6 +78,10 @@ layout = "tabs"
 # Graph crossline: "hover" follows the pointer only; "last" rests on the
 # newest point and fills the values under each graph
 cursor = "hover"
+# CPU temperature scatter plots on the Stats tab: true leaves outliers out of
+# the plot and the fit, false uses every point. Stored data is not changed.
+# Viewers can still switch with the outliers button; their choice is remembered.
+remove_outliers = true
 # Sections shown, in this order: "ntp", "peers", "gps", "stats"
 sections = ["ntp", "peers", "gps", "stats"]
 # Graphs to hide. Ids: offset jitter freq root stratum peer-offset

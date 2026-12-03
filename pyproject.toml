@@ -1,6 +1,6 @@
 [project]
 name = "gnss-ntp-graphs"
-version = "0.1.0"
+version = "0.1.1"
 description = "Static history graphs for GPS-disciplined NTP servers (chrony or ntpd, gpsd)"
 readme = "README.md"
 license = "Apache-2.0"
