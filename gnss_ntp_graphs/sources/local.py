@@ -223,10 +223,23 @@ def ntpq_pn(text: str) -> list[dict[str, Any]]:
 
 # --- gpsd -------------------------------------------------------------------
 
+# Longest time to collect SKY reports, as in the bridge's gpsserver.sh. Stays
+# below the 15 s GPS interval even when the configured timeout is larger.
+GPSD_WINDOW = 10.0
+
 
 def read_gpsd_sky(host: str, port: int, timeout: float) -> dict[str, Any] | None:
-    """Return the first SKY report that lists satellites, or None."""
+    """Return the SKY report with the most satellites, or None.
+
+    With NMEA receivers gpsd's satellite list grows within a cycle, one
+    constellation at a time, so the first report is incomplete. Reads for
+    min(timeout, GPSD_WINDOW) seconds, or until gpsd closes the connection, and
+    keeps the longest list, the newest one if equal.
+    """
+    timeout = min(timeout, GPSD_WINDOW)
     deadline = time.monotonic() + timeout
+    best: dict[str, Any] | None = None
+    most = 1  # a report without satellites never counts
     try:
         with socket.create_connection((host, port), timeout=timeout) as s:
             s.sendall(b'?WATCH={"enable":true,"json":true}\n')
@@ -243,11 +256,16 @@ def read_gpsd_sky(host: str, port: int, timeout: float) -> dict[str, Any] | None
                         msg = json.loads(line)
                     except ValueError:
                         continue
-                    if msg.get("class") == "SKY" and msg.get("satellites"):
-                        return msg
+                    if msg.get("class") != "SKY":
+                        continue
+                    count = len(msg.get("satellites") or [])
+                    if count >= most:
+                        best, most = msg, count
     except OSError as e:
-        log.warning("gpsd %s:%s: %s", host, port, e)
-    return None
+        # Running out of time is the normal end once there is a list
+        if best is None or not isinstance(e, TimeoutError):
+            log.warning("gpsd %s:%s: %s", host, port, e)
+    return best
 
 
 # --- host -------------------------------------------------------------------

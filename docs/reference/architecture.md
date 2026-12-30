@@ -85,7 +85,7 @@ sequenceDiagram
     end
 ```
 
-All jobs run once straight after start, so the page has data within seconds.
+All jobs run once straight after start, so the page has data within seconds. With the `local` source it takes about 10 seconds longer, because the first GPS poll reads gpsd for that long.
 
 ## Storage tiers
 

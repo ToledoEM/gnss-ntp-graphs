@@ -21,10 +21,10 @@ host_temp = true
 | `bridge_url` | URL | Base URL of the bridge's web root. The collector appends `ntpq_crv.json`, `ntpq_pn.json`, `gps.json` and, if present, `cpu_temp.json` |
 | `ntp` | `auto`, `chrony`, `ntpd` | `local` only. `auto` uses chrony when `chronyc -n -c tracking` answers, otherwise ntpd |
 | `gpsd_host`, `gpsd_port` | host, port | `local` only. Where gpsd listens |
-| `timeout` | seconds | Limit for each HTTP request, command or gpsd read |
+| `timeout` | seconds | Limit for each HTTP request, command or gpsd read. A gpsd read never takes longer than 10 seconds. Below the receiver's reporting cycle, usually 1 second, the satellite list can be incomplete |
 | `host_temp` | `true`, `false` | Record the time server's CPU temperature. `bridge` reads the bridge's `cpu_temp.json` only, which [`gnss-ntp-cpu-temp`](../install/raspberry-pi.md#publishing-the-temperature-from-the-bridge) publishes on the time server. `local` reads `vcgencmd measure_temp`, else the CPU thermal zone picked by type. No reading means no temperature graphs. See [CPU temperature](../install/raspberry-pi.md#cpu-temperature) |
 
-With `local` and chrony, each NTP poll runs `chronyc -n -c tracking`, `-c sources`, `-c sourcestats` and `chronyc -n ntpdata`. With ntpd it runs `ntpq -c rv` and `ntpq -pn`. Each GPS poll connects to gpsd, sends `?WATCH`, waits for the first `SKY` report that lists satellites and disconnects.
+With `local` and chrony, each NTP poll runs `chronyc -n -c tracking`, `-c sources`, `-c sourcestats` and `chronyc -n ntpdata`. With ntpd it runs `ntpq -c rv` and `ntpq -pn`. Each GPS poll connects to gpsd, sends `?WATCH`, reads for `timeout` seconds (at most 10) and disconnects. It keeps the `SKY` report with the most satellites, the newest one if several are equal, because with NMEA receivers gpsd adds one constellation at a time to the list.
 
 ## intervals
 
@@ -49,7 +49,7 @@ All values are in seconds.
 | `rollup` | Average raw samples into the 5-minute and hourly tiers, and prune old rows |
 | `stats` | Recompute `stats.json` for the Stats tab |
 
-The bridge refreshes its NTP files every 60 seconds and its GPS file every 15, so polling faster than that with `bridge` only stores duplicates. Ranges longer than 2 hours are written once per bucket at most (every 20 minutes for 7 days, every 6 hours for 1 year), so a short `export` interval stays cheap. [How it works](../reference/architecture.md#timers) shows the schedule.
+The bridge refreshes its NTP files every 60 seconds and its GPS file every 15, so polling faster than that with `bridge` only stores duplicates. With `local`, each GPS poll takes about 10 seconds at the default `timeout`, so a `gps` interval below that cannot be met, and other jobs can start up to 10 seconds late. Ranges longer than 2 hours are written once per bucket at most (every 20 minutes for 7 days, every 6 hours for 1 year), so a short `export` interval stays cheap. [How it works](../reference/architecture.md#timers) shows the schedule.
 
 ## paths
 
