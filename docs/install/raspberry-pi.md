@@ -23,7 +23,7 @@ When the script finishes it prints the address of the graphs.
 
 ## What the script does
 
-The script installs python3 if it is missing and touches nothing else. It does not change chrony, ntpd, gpsd or GPSNTPHomeBridge. A second run upgrades the code and keeps your config file.
+The script installs python3 if it is missing and touches nothing else. It does not change chrony, ntpd, gpsd or GPSNTPHomeBridge. A second run upgrades the code and keeps your config file, see [Update](#update).
 
 ## Installed files
 
@@ -96,6 +96,43 @@ It needs no clone of this repository. The script reads `vcgencmd measure_temp`, 
 systemctl status gnss-ntp-cpu-temp.timer     # last and next run
 sudo gnss-ntp-cpu-temp uninstall             # remove everything above
 ```
+
+## Update
+
+Run the installer again from an up-to-date clone:
+
+```bash
+cd gnss-ntp-graphs
+git pull
+sudo ./install.sh
+```
+
+This replaces the code in `/opt/gnss-ntp-graphs` and the systemd unit, then restarts the service. It keeps `config.toml` and the history in `samples.db`. `--source` and `--bridge-url` have no effect once `config.toml` exists, so edit the file to change them.
+
+If you installed with `--web none` or `--web builtin`, pass the same option again. Without it the script uses lighttpd whenever it is installed and adds the `/graphs/` alias.
+
+Check the installed version:
+
+```bash
+cd /opt/gnss-ntp-graphs && python3 -m gnss_ntp_graphs --version
+```
+
+### Updating the bridge
+
+A collector with the `bridge` source shows the satellites the bridge publishes. GPSNTPHomeBridge before 0.3.1 can leave out whole constellations with NMEA receivers, so update it on the time server:
+
+```bash
+sudo /opt/ntphomebridge/gpsntphomebridge.sh --update
+```
+
+Version 0.3.1 and older have no such file. Update those once with a fresh download:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/ToledoEM/GPSNTPHomeBridge/main/gpsntphomebridge.sh
+sudo bash gpsntphomebridge.sh --update
+```
+
+The `local` source reads gpsd itself and does not depend on the bridge version.
 
 ## Uninstall
 

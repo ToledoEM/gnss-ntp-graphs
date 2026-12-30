@@ -32,6 +32,8 @@ sudo ./install.sh --source bridge --bridge-url http://192.168.1.50/
 
 If lighttpd is installed, as it is with the bridge's full install, the graphs appear at `http://<host>/graphs/`. If not, the collector serves them on port 8080. Use `--web none` to serve `/var/lib/gnss-ntp-graphs/www` yourself; `deploy/nginx-gnss-ntp-graphs.conf` has an nginx example.
 
+Update with `git pull` and `sudo ./install.sh`, which keeps the config and the data. See [Update](docs/install/raspberry-pi.md#update) for the options to repeat and for updating the bridge.
+
 Uninstall with `sudo ./install.sh --uninstall`. Add `--purge` to delete the collected data as well.
 
 ## Configuration
