@@ -5,6 +5,7 @@ import signal
 import socket
 import sys
 import threading
+import time
 import urllib.request
 from pathlib import Path
 
@@ -171,8 +172,12 @@ def test_local_gps(monkeypatch):
 # --- gpsd reader ------------------------------------------------------------
 
 
-def fake_gpsd(lines):
-    """One-shot TCP server that waits for ?WATCH then sends lines."""
+def fake_gpsd(lines, tail=b"", hold=None):
+    """One-shot TCP server that waits for ?WATCH then sends lines.
+
+    tail is sent last, without a newline. With hold (an Event) the connection
+    stays open until the event is set.
+    """
     srv = socket.socket()
     srv.bind(("127.0.0.1", 0))
     srv.listen(1)
@@ -183,6 +188,9 @@ def fake_gpsd(lines):
             conn.recv(1024)
             for line in lines:
                 conn.sendall(line.encode() + b"\n")
+            conn.sendall(tail)
+            if hold is not None:
+                hold.wait(10)
         srv.close()
 
     threading.Thread(target=handle, daemon=True).start()
@@ -200,6 +208,53 @@ def test_read_gpsd_sky():
         ]
     )
     assert local.read_gpsd_sky("127.0.0.1", port, 5) == sky
+
+
+def sky_report(*gnssids, **extra):
+    sats = [{"PRN": n, "gnssid": g, "used": True} for n, g in enumerate(gnssids, 1)]
+    return json.dumps({"class": "SKY", "satellites": sats, **extra})
+
+
+# One cycle of an NMEA receiver, then the start of the next one
+GROWING = [
+    sky_report(0, 0),
+    sky_report(0, 0, 2),
+    sky_report(0, 0, 2, 3, hdop=0.6),
+    sky_report(0, 0, 2, 3, hdop=0.7),
+    sky_report(0, 0),
+]
+
+
+def test_read_gpsd_sky_keeps_newest_longest_list():
+    port = fake_gpsd(GROWING, tail=b'{"class":"SKY","satell')
+    g = LocalSource(gpsd_port=port, timeout=5).gps()
+    assert g.total == 4 and g.used == 4
+    assert g.used_by["galileo"] == 1 and g.used_by["beidou"] == 1
+    assert g.dops["hdop"] == 0.7
+
+
+def test_read_gpsd_sky_connection_held_open(caplog):
+    hold = threading.Event()
+    port = fake_gpsd(GROWING, hold=hold)
+    try:
+        sky = local.read_gpsd_sky("127.0.0.1", port, 0.5)
+    finally:
+        hold.set()
+    assert len(sky["satellites"]) == 4 and sky["hdop"] == 0.7
+    assert not caplog.records  # the end of the window is not an error
+
+
+def test_read_gpsd_sky_window_caps_timeout(monkeypatch, caplog):
+    monkeypatch.setattr(local, "GPSD_WINDOW", 0.3)
+    hold = threading.Event()
+    port = fake_gpsd([], hold=hold)
+    start = time.monotonic()
+    try:
+        assert local.read_gpsd_sky("127.0.0.1", port, 30) is None
+    finally:
+        hold.set()
+    assert time.monotonic() - start < 5
+    assert "timed out" in caplog.text
 
 
 def test_read_gpsd_sky_no_report_and_refused():

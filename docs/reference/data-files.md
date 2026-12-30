@@ -25,7 +25,7 @@ Written every `[intervals] export` seconds. The status line, the peer table and 
 ```json
 {
   "generated": 1795535355,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "source": "bridge",
   "constellations": ["gps", "galileo", "glonass", "beidou", "qzss", "sbas", "navic"],
   "system": {"ts": 1795535355, "offset": -0.004259, "sys_jitter": 0.004362, "clk_jitter": 0.002861,

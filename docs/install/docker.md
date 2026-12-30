@@ -84,6 +84,23 @@ Environment variables still win over the file.
 
 The history lives in `/data/samples.db` inside the `gnss-ntp-graphs` volume. See [Where data is saved](../configuration/collector.md#where-data-is-saved) for backing it up.
 
+## Update
+
+Pull the new code in the clone, rebuild the image and remove the old container:
+
+```bash
+git pull
+docker build -t gnss-ntp-graphs .
+docker stop gnss-ntp-graphs
+docker rm gnss-ntp-graphs
+```
+
+Then start it again with the same `docker run` command as before. For the local source, build with `--build-arg WITH_CHRONYC=1` again.
+
+With Compose, run `git pull` in the clone, then `docker compose up -d --build` in the folder with your `compose.yaml`.
+
+The history stays in the `gnss-ntp-graphs` volume either way. With the bridge source, keep the bridge up to date too: see [Updating the bridge](raspberry-pi.md#updating-the-bridge).
+
 ## Health check
 
 The image's `HEALTHCHECK` fetches `http://127.0.0.1:8080/data/current.json` every 60 seconds. `docker ps` shows the container as `healthy` once the collector has written its first export, usually within a minute of starting.

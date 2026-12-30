@@ -18,7 +18,7 @@ The log shows `config error:` followed by the key at fault. Fix the key in `/etc
 
 The page could not load `data/current.json`.
 
-- `current.json: 404` right after install: the collector has not written its first export yet. Wait a few seconds and reload.
+- `current.json: 404` right after install: the collector has not written its first export yet. Wait about 15 seconds and reload.
 - 404 that does not go away: the web server is serving a different folder. Check the alias points at `/var/lib/gnss-ntp-graphs/www/` and that `[paths] www` matches.
 - The page loads but nothing else does: open the browser's developer tools and check the requests to `data/`.
 
