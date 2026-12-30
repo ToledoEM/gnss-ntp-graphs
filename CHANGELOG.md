@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 - 2026-12-30
+
+- Fixed incomplete satellite lists with the `local` source. With NMEA receivers gpsd adds one constellation at a time to its list, and the collector took the first report, so Galileo and BeiDou could be missing. It now reads for up to 10 seconds and keeps the longest list. Satellite counts and average signal may step in the graphs after the update; samples already stored are not corrected.
+- Each GPS poll with the `local` source now takes about 10 seconds, still every 15 seconds by default. Other jobs, the first page data and a service stop can be up to 10 seconds later.
+- With the `bridge` source the same fix comes from GPSNTPHomeBridge 0.3.1 or newer.
+- Docs: how to update the collector on a Pi or in Docker, and how to update the bridge.
+
 ## 0.1.1 - 2026-12-03
 
 - Outliers button on the Stats tab for the graphs of frequency and offset against CPU temperature. By default they now leave outliers out of the plot and the fit, so a short load spike no longer tilts the line. Click the button to use every point, as in 0.1.0. The browser remembers the choice, and the new `[web] remove_outliers` key sets the default. `samples.db` keeps all the data.
